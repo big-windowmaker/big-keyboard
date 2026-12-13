@@ -82,10 +82,9 @@ struct BkOverlay {
     int guide_x, guide_y;    /* controle com quem alinha (-1 nenhum) */
     double tb_dy, tb_grab;   /* a barra do editor, arrastada pelo título */
     gboolean tb_moving;
+    const void *edit_owner;  /* quem usa o editor: um dedo, o mouse ou um dedo remoto */
     char status[160];
     GdkMonitor *monitor;     /* onde está (NULL: o compositor escolhe) */
-    /* toque remoto (bk-remote.c): o dedo que usa o editor */
-    const void *rt_edit;
     /* botão do teclado: o toque que o apertou, e a troca já pedida */
     gboolean sw_armed;
     const void *sw_seq;
@@ -403,7 +402,7 @@ static void
 edit_press(BkOverlay *ov, double x, double y)
 {
     double tx, ty, tw, th;
-    ov->tb_moving = FALSE; /* um segundo dedo fora do título não move a barra */
+    ov->tb_moving = FALSE;
     tb_rect(ov, 0, &tx, &ty, &tw, &th);
     /* o painel inteiro (título, botões, vãos e status) é da barra: um toque
      * nele não chega ao controle que ela cobre */
@@ -537,28 +536,43 @@ switch_touch(BkOverlay *ov, const void *seq, BkCtlPhase ph, double x, double y)
 
 /* ---- entrada -------------------------------------------------------------- */
 
+/* O editor segue quem começou (um dedo, o mouse ou um dedo do celular) até
+ * soltar; outro ao mesmo tempo não move nada. */
+static void
+edit_input(BkOverlay *ov, const void *id, BkCtlPhase ph, double x, double y)
+{
+    if (ph == BKC_BEGIN && !ov->edit_owner) {
+        ov->edit_owner = id;
+        edit_press(ov, x, y);
+    } else if (id == ov->edit_owner && ph == BKC_MOVE) {
+        edit_move(ov, x, y);
+    } else if (id == ov->edit_owner && ph != BKC_BEGIN) {
+        ov->edit_owner = NULL;
+        edit_release(ov);
+    }
+}
+
 static gboolean
 on_touch(GtkWidget *w, GdkEventTouch *ev, gpointer data)
 {
     (void)w;
     BkOverlay *ov = data;
-    /* Lendo o touchscreen remoto sem exclusividade, o compositor também o
-     * entrega aqui: o mesmo dedo não pode valer duas vezes. */
-    if (bk_remote_shadows_local(ov->app->remote))
-        return TRUE;
-    if (ov->edit) {
-        if (ev->type == GDK_TOUCH_BEGIN)
-            edit_press(ov, ev->x, ev->y);
-        else if (ev->type == GDK_TOUCH_UPDATE)
-            edit_move(ov, ev->x, ev->y);
-        else
-            edit_release(ov);
-        return TRUE;
-    }
     BkCtlPhase ph = ev->type == GDK_TOUCH_BEGIN    ? BKC_BEGIN
                     : ev->type == GDK_TOUCH_UPDATE ? BKC_MOVE
                     : ev->type == GDK_TOUCH_END    ? BKC_END
                                                    : BKC_CANCEL;
+    /* Lendo o touchscreen remoto sem exclusividade, o compositor também o
+     * entrega aqui: o mesmo dedo não pode valer duas vezes. O dedo que já
+     * usava o editor ainda solta. */
+    if (bk_remote_shadows_local(ov->app->remote)) {
+        if (ov->edit && ev->sequence == ov->edit_owner && ph != BKC_BEGIN && ph != BKC_MOVE)
+            edit_input(ov, ev->sequence, ph, ev->x, ev->y);
+        return TRUE;
+    }
+    if (ov->edit) {
+        edit_input(ov, ev->sequence, ph, ev->x, ev->y);
+        return TRUE;
+    }
     if (switch_touch(ov, ev->sequence, ph, ev->x, ev->y))
         return TRUE;
     bk_ctl_touch(&ov->st, &ov->lay, ov->w, ov->h, ev->sequence, ph, ev->x, ev->y, &ov->sink);
@@ -579,14 +593,11 @@ on_button(GtkWidget *w, GdkEventButton *ev, gpointer data)
         g_printerr("overlay button %d type %d at %.0f,%.0f\n", ev->button, ev->type, ev->x, ev->y);
     if (ev->button != 1 || (ev->type != GDK_BUTTON_PRESS && ev->type != GDK_BUTTON_RELEASE))
         return FALSE;
+    BkCtlPhase ph = ev->type == GDK_BUTTON_PRESS ? BKC_BEGIN : BKC_END;
     if (ov->edit) {
-        if (ev->type == GDK_BUTTON_PRESS)
-            edit_press(ov, ev->x, ev->y);
-        else
-            edit_release(ov);
+        edit_input(ov, &mouse_seq, ph, ev->x, ev->y);
         return TRUE;
     }
-    BkCtlPhase ph = ev->type == GDK_BUTTON_PRESS ? BKC_BEGIN : BKC_END;
     if (switch_touch(ov, &mouse_seq, ph, ev->x, ev->y))
         return TRUE;
     bk_ctl_touch(&ov->st, &ov->lay, ov->w, ov->h, &mouse_seq, ph, ev->x, ev->y, &ov->sink);
@@ -604,7 +615,7 @@ on_motion(GtkWidget *w, GdkEventMotion *ev, gpointer data)
     if (!(ev->state & GDK_BUTTON1_MASK))
         return FALSE;
     if (ov->edit)
-        edit_move(ov, ev->x, ev->y);
+        edit_input(ov, &mouse_seq, BKC_MOVE, ev->x, ev->y);
     else if (!switch_touch(ov, &mouse_seq, BKC_MOVE, ev->x, ev->y))
         bk_ctl_touch(&ov->st, &ov->lay, ov->w, ov->h, &mouse_seq, BKC_MOVE, ev->x, ev->y, &ov->sink);
     gtk_widget_queue_draw(ov->area);
@@ -628,8 +639,8 @@ bk_overlay_remote_claim(BkOverlay *ov, double nx, double ny, gboolean under_keyb
 {
     if (!bk_overlay_visible(ov))
         return FALSE;
-    if (ov->edit) /* editar pelo celular: o primeiro dedo */
-        return !ov->rt_edit;
+    if (ov->edit) /* o editor fica com o dedo; só o de quem começou move (edit_input) */
+        return TRUE;
     double x = nx * ov->w, y = ny * ov->h;
     if (bk_ctl_switch_hit(ov->w, ov->h, x, y))
         return TRUE;
@@ -643,16 +654,8 @@ bk_overlay_remote_touch(BkOverlay *ov, const void *id, BkCtlPhase ph, double nx,
     if (!bk_overlay_visible(ov))
         return; /* fechou com o dedo na tela: o que ele segurava já foi solto */
     double x = nx * ov->w, y = ny * ov->h;
-    if (ov->edit) { /* o primeiro dedo arrasta */
-        if (ph == BKC_BEGIN && !ov->rt_edit) {
-            ov->rt_edit = id;
-            edit_press(ov, x, y);
-        } else if (id == ov->rt_edit && ph == BKC_MOVE) {
-            edit_move(ov, x, y);
-        } else if (id == ov->rt_edit && ph != BKC_BEGIN) {
-            ov->rt_edit = NULL;
-            edit_release(ov);
-        }
+    if (ov->edit) {
+        edit_input(ov, id, ph, x, y);
         return;
     }
     if (switch_touch(ov, id, ph, x, y))
@@ -878,7 +881,7 @@ bk_overlay_set_visible(BkOverlay *ov, gboolean visible, gboolean edit)
         ov->sel = -1;
         ov->drag = -1; /* fechado no meio de um arrasto, nada continua preso */
         ov->tb_moving = ov->resizing = FALSE;
-        ov->rt_edit = NULL;
+        ov->edit_owner = NULL;
         describe(ov);
         GdkMonitor *target = target_monitor(ov);
 #ifdef BK_HAVE_WAYLAND
@@ -939,6 +942,10 @@ bk_overlay_release(BkOverlay *ov)
     bk_ctl_release(&ov->st, &ov->lay, &ov->sink);
     ov->sw_armed = FALSE;
     ov->sw_seq = NULL;
+    if (ov->edit_owner) { /* o fim do dedo de quem arrastava não chega mais */
+        ov->edit_owner = NULL;
+        edit_release(ov);
+    }
     if (ov->area)
         gtk_widget_queue_draw(ov->area);
 }
