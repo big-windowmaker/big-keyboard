@@ -80,6 +80,8 @@ struct BkOverlay {
     gboolean resizing;
     double grab_dx, grab_dy;
     int guide_x, guide_y;    /* controle com quem alinha (-1 nenhum) */
+    double tb_dy, tb_grab;   /* a barra do editor, arrastada pelo título */
+    gboolean tb_moving;
     char status[160];
     GdkMonitor *monitor;     /* onde está (NULL: o compositor escolhe) */
     /* toque remoto (bk-remote.c): o dedo que usa o editor */
@@ -156,10 +158,11 @@ update_input_region(BkOverlay *ov)
 static void
 tb_rect(BkOverlay *ov, int i, double *x, double *y, double *w, double *h)
 {
-    /* cabe na tela: botões mais estreitos em telas pequenas */
+    /* cabe na tela: botões mais estreitos em telas pequenas; arrastada pelo
+     * título, a barra sai de cima dos controles que cobria */
     double bw = MIN(104, (ov->w - 24.0) / TB_N - 4), bh = 26, total = TB_N * (bw + 4) - 4;
     *x = (ov->w - total) / 2 + i * (bw + 4);
-    *y = 30;
+    *y = MAX(30, MIN(30 + ov->tb_dy, ov->h - bh - 30));
     *w = bw;
     *h = bh;
 }
@@ -399,13 +402,26 @@ editor_button(BkOverlay *ov, int b)
 static void
 edit_press(BkOverlay *ov, double x, double y)
 {
-    for (int i = 0; i < TB_N; i++) {
-        double bx, by, bw, bh;
-        tb_rect(ov, i, &bx, &by, &bw, &bh);
-        if (x >= bx && x < bx + bw && y >= by && y < by + bh) {
-            editor_button(ov, i);
+    double tx, ty, tw, th;
+    ov->tb_moving = FALSE; /* um segundo dedo fora do título não move a barra */
+    tb_rect(ov, 0, &tx, &ty, &tw, &th);
+    /* o painel inteiro (título, botões, vãos e status) é da barra: um toque
+     * nele não chega ao controle que ela cobre */
+    if (x >= tx - 6 && x < tx - 6 + TB_N * (tw + 4) + 8 && y >= ty - 26 && y < ty + th + 26) {
+        if (y < ty - 4) {
+            ov->tb_moving = TRUE;
+            ov->tb_grab = y - ty;
             return;
         }
+        for (int i = 0; i < TB_N; i++) {
+            double bx, by, bw, bh;
+            tb_rect(ov, i, &bx, &by, &bw, &bh);
+            if (x >= bx && x < bx + bw && y >= by && y < by + bh) {
+                editor_button(ov, i);
+                return;
+            }
+        }
+        return;
     }
     if (ov->sel >= 0) { /* a alça do selecionado */
         const BkCtl *c = &ov->lay.c[ov->sel];
@@ -434,6 +450,11 @@ edit_press(BkOverlay *ov, double x, double y)
 static void
 edit_move(BkOverlay *ov, double x, double y)
 {
+    if (ov->tb_moving) {
+        ov->tb_dy = y - ov->tb_grab - 30;
+        gtk_widget_queue_draw(ov->area);
+        return;
+    }
     if (ov->drag < 0)
         return;
     BkCtl *c = &ov->lay.c[ov->drag];
@@ -468,6 +489,7 @@ edit_release(BkOverlay *ov)
     if (ov->drag >= 0 && bk_ctl_clamp(&ov->lay.c[ov->drag], ov->w, ov->h, ov->lay.scale))
         set_status(ov, _("The control was going off the screen and was moved back inside."));
     ov->drag = -1;
+    ov->tb_moving = FALSE;
     ov->resizing = FALSE;
     ov->guide_x = ov->guide_y = -1;
     gtk_widget_queue_draw(ov->area);
@@ -854,6 +876,8 @@ bk_overlay_set_visible(BkOverlay *ov, gboolean visible, gboolean edit)
             bk_ctl_release(&ov->st, &ov->lay, &ov->sink); /* jogar ↔ editar: nada fica apertado */
         ov->edit = edit;
         ov->sel = -1;
+        ov->drag = -1; /* fechado no meio de um arrasto, nada continua preso */
+        ov->tb_moving = ov->resizing = FALSE;
         ov->rt_edit = NULL;
         describe(ov);
         GdkMonitor *target = target_monitor(ov);
