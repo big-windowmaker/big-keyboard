@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://github.com/big-windowmaker/big-keyboard/actions/workflows/ci.yml"><img src="https://github.com/big-windowmaker/big-keyboard/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/vers%C3%A3o-0.3.0-informational" alt="Versão 0.3.0">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-0.3.1-informational" alt="Versão 0.3.1">
   <img src="https://img.shields.io/badge/licen%C3%A7a-GPL--2.0--or--later-blue" alt="Licença GPL-2.0-or-later">
   <img src="https://img.shields.io/badge/sess%C3%B5es-X11%20%7C%20Wayland-555" alt="X11 e Wayland">
 </p>
@@ -191,7 +191,7 @@ O `meson test` roda 8 conjuntos:
 | `rtouch` | o toque remoto (touchscreen do Sunshine) |
 
 **Pacote do Arch/Manjaro** ([`pkgbuild/PKGBUILD`](pkgbuild/PKGBUILD)). Sem `BIG_KEYBOARD_SOURCE`, ele
-compila a tag da versão (`v0.3.0`). Para empacotar o que está no seu clone, aponte para o commit:
+compila a tag da versão (`v0.3.1`). Para empacotar o que está no seu clone, aponte para o commit:
 
 ```sh
 cd pkgbuild
