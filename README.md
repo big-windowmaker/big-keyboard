@@ -483,8 +483,8 @@ aplicativo (`io.github.big_windowmaker.BigKeyboard`), que é a única fonte do e
 ## 🆘 Ajuda e problemas
 
 - **Uma tecla ou botão ficou apertado:** `big-keyboard --release`, o item **Soltar tudo** do menu do
-  dockapp ou o botão em **Configurações > Jogos**. Fechar o teclado ou o controle na tela e trocar de modo
-  também soltam tudo.
+  dockapp ou o botão em **Configurações > Jogos**. Fechar o teclado ou trocar o modo dele solta só as
+  teclas; fechar o controle na tela solta só os botões dele.
 - **O direcional do dockapp está esmaecido:** falta acesso ao `/dev/uinput`; veja
   [Permissões](#permissões-o-devuinput).
 - **O controle na tela tem fundo preto no X11:** falta um compositor; o picom dá a transparência.
@@ -523,7 +523,8 @@ Ainda com problema? Abra uma [issue](https://github.com/big-windowmaker/big-keyb
 - Tradução: o texto-fonte é inglês. `meson compile -C build big-keyboard-pot` atualiza o modelo
   `po/big-keyboard.pot`, e `meson compile -C build big-keyboard-update-po` os `.po`; um idioma novo entra
   em `po/LINGUAS`.
-- Interface: os testes de interface sobem um Xvfb próprio e mandam as entradas para ele.
+- Interface: o `meson test` não abre janelas; as passagens pela interface (um Xvfb próprio com as entradas
+  mandadas para ele) são de laboratório, registradas em [docs/qa-2026-11-14.md](docs/qa-2026-11-14.md).
 
 | Documento | Conteúdo |
 |---|---|
