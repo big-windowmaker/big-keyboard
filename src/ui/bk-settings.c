@@ -67,6 +67,13 @@ row(GtkWidget *box, const char *label, const char *tip, GtkWidget *control)
     GtkWidget *l = gtk_label_new(label);
     gtk_label_set_xalign(GTK_LABEL(l), 0);
     gtk_widget_set_size_request(l, 230, -1);
+    /* um rótulo mais largo que 230 px empurraria só o controle dele */
+    GtkSizeGroup *labels = g_object_get_data(G_OBJECT(box), "row-labels");
+    if (!labels) {
+        labels = gtk_size_group_new(GTK_SIZE_GROUP_HORIZONTAL);
+        g_object_set_data_full(G_OBJECT(box), "row-labels", labels, g_object_unref);
+    }
+    gtk_size_group_add_widget(labels, l);
     gtk_box_pack_start(GTK_BOX(r), l, FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(r), control, TRUE, TRUE, 0);
     if (tip) {

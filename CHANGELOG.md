@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.1 (2026-12-13)
+
+- **Editor do controle na tela**: a barra de ferramentas sobe ou desce
+  arrastada pelo título e deixa à vista LT, RT, Select e Start, que ficavam
+  embaixo dela. Um toque em qualquer ponto da barra não chega mais ao
+  controle coberto. Com dois dedos na tela, só o primeiro arrasta.
+- **Configurações**: os controles de cada seção ficam na mesma coluna, mesmo
+  com um rótulo mais largo.
+
 ## 0.3.0 (2026-11-27)
 
 - **Interface em inglês e português**: o texto da interface passa pelo
