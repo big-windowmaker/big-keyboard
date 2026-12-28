@@ -157,6 +157,11 @@ static GtkWidget *
 combo(char *field, size_t len, const char *const *items)
 {
     GtkWidget *w = gtk_combo_box_text_new();
+    /* a opção mais longa não dita a largura mínima da janela */
+    GList *cells = gtk_cell_layout_get_cells(GTK_CELL_LAYOUT(w));
+    for (GList *i = cells; i; i = i->next)
+        g_object_set(i->data, "ellipsize", PANGO_ELLIPSIZE_END, NULL);
+    g_list_free(cells);
     for (int i = 0; items[i]; i += 2)
         gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(w), items[i], _(items[i + 1]));
     gtk_combo_box_set_active_id(GTK_COMBO_BOX(w), field);

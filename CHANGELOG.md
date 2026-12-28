@@ -1,5 +1,10 @@
 # Changelog
 
+## Não lançada
+
+- **Configurações** em telas pequenas: o texto de uma opção comprida encurta
+  em vez de alargar a janela, que cabe entre o Dock e o Clip em 1024×768.
+
 ## 0.3.1 (2026-12-13)
 
 - **Editor do controle na tela**: a barra de ferramentas sobe ou desce
