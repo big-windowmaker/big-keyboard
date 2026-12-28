@@ -152,16 +152,23 @@ on_combo(GtkComboBox *c, gpointer data)
     save(S);
 }
 
-/* ids e rótulos alternados, terminados em NULL */
+/* a opção mais longa não dita a largura mínima da janela */
 static GtkWidget *
-combo(char *field, size_t len, const char *const *items)
+combo_new(void)
 {
     GtkWidget *w = gtk_combo_box_text_new();
-    /* a opção mais longa não dita a largura mínima da janela */
     GList *cells = gtk_cell_layout_get_cells(GTK_CELL_LAYOUT(w));
     for (GList *i = cells; i; i = i->next)
         g_object_set(i->data, "ellipsize", PANGO_ELLIPSIZE_END, NULL);
     g_list_free(cells);
+    return w;
+}
+
+/* ids e rótulos alternados, terminados em NULL */
+static GtkWidget *
+combo(char *field, size_t len, const char *const *items)
+{
+    GtkWidget *w = combo_new();
     for (int i = 0; items[i]; i += 2)
         gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(w), items[i], _(items[i + 1]));
     gtk_combo_box_set_active_id(GTK_COMBO_BOX(w), field);
@@ -840,11 +847,11 @@ page_overlay(Settings *s)
     GtkWidget *p = page(_("On-screen gamepad"),
                         _("Semi-transparent buttons and sticks over the game, for playing on the touch screen "
                           "(several fingers at once). Games see a regular controller (Big WM Virtual Gamepad)."));
-    s->layouts = gtk_combo_box_text_new();
+    s->layouts = combo_new();
     fill_layouts(s);
     g_signal_connect(s->layouts, "changed", G_CALLBACK(on_layout_changed), s);
     row(p, _("Layout"), NULL, s->layouts);
-    s->templates = gtk_combo_box_text_new();
+    s->templates = combo_new();
     for (const BkCtlTemplate *t = bk_ctl_templates(); t->id; t++)
         gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(s->templates), t->id, _(t->name));
     g_signal_connect(s->templates, "changed", G_CALLBACK(on_template_changed), s);
@@ -866,7 +873,7 @@ page_overlay(Settings *s)
     const char *tips[6] = { NULL, _("Only the names and colors change: the game sees the same buttons in the same positions"), NULL,
                             NULL, NULL, NULL };
     for (int i = 0; i < 6; i++) {
-        s->look[i] = gtk_combo_box_text_new();
+        s->look[i] = combo_new();
         for (int j = 0; lists[i][j]; j += 2)
             gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(s->look[i]), lists[i][j], _(lists[i][j + 1]));
         g_signal_connect(s->look[i], "changed", G_CALLBACK(on_look_changed), s);
