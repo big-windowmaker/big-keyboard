@@ -1090,7 +1090,7 @@ bk_settings_show(BkApp *app, const char *pagename)
                   { "lock", _("Lock screen"), page_lock }, { "advanced", _("Advanced"), page_advanced } };
     for (size_t i = 0; i < G_N_ELEMENTS(pages); i++) {
         GtkWidget *sc = gtk_scrolled_window_new(NULL, NULL);
-        gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sc), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+        gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sc), GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
         gtk_container_add(GTK_CONTAINER(sc), pages[i].build(s));
         gtk_stack_add_titled(GTK_STACK(s->stack), sc, pages[i].id, pages[i].title);
     }

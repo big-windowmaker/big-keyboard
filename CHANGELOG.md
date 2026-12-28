@@ -4,6 +4,7 @@
 
 - **Configurações** em telas pequenas: o texto de uma opção comprida encurta
   em vez de alargar a janela, que cabe entre o Dock e o Clip em 1024×768.
+  Com fonte grande, a página que não couber na largura rola.
 
 ## 0.3.1 (2026-12-13)
 
