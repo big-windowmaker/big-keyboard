@@ -23,7 +23,7 @@
 #include <gdk/gdkwayland.h>
 #endif
 
-#define MAX_SYMS 240 /* keycodes do keymap gerado (Wayland) */
+#define MAX_SYMS 240 /* keycodes 9 a 248 do keymap gerado (Wayland) */
 #define SPARE 4      /* keycodes livres rodando (X11) */
 
 struct BkInject {
@@ -128,21 +128,23 @@ static const struct wl_registry_listener reg_listener = { reg_global, reg_remove
 
 /* O keymap com um keycode por keysym usado (como o wtype). Modificadores
  * reais do "complete": Shift 1, Control 4, Mod1 (Alt) 8, Mod4 (Super) 64,
- * Mod5 (AltGr) 128. */
+ * Mod5 (AltGr) 128. Alt e Super têm tecla própria porque o servidor X (XWayland)
+ * recusa um keymap sem modificador virtual associado e volta ao mapa padrão. */
 static int
 wl_upload_keymap(BkInject *in)
 {
     GString *km = g_string_new("xkb_keymap {\nxkb_keycodes \"bk\" { minimum = 8; maximum = 255;\n");
     for (int i = 0; i < in->nsyms; i++)
         g_string_append_printf(km, "<K%d> = %d;\n", i, i + 9);
-    g_string_append(km, "};\nxkb_types \"bk\" { include \"complete\" };\n"
+    g_string_append(km, "<LALT> = 249;\n<LWIN> = 250;\n};\nxkb_types \"bk\" { include \"complete\" };\n"
                         "xkb_compatibility \"bk\" { include \"complete\" };\nxkb_symbols \"bk\" {\n");
     for (int i = 0; i < in->nsyms; i++) {
         char name[64];
         xkb_keysym_get_name(in->syms[i], name, sizeof name);
         g_string_append_printf(km, "key <K%d> {[ %s ]};\n", i, name);
     }
-    g_string_append(km, "};\n};\n");
+    g_string_append(km, "key <LALT> {[ Alt_L ]};\nkey <LWIN> {[ Super_L ]};\n"
+                        "modifier_map Mod1 { <LALT> };\nmodifier_map Mod4 { <LWIN> };\n};\n};\n");
     int fd = memfd_create("big-keyboard-keymap", MFD_CLOEXEC);
     int ok = fd >= 0 && write(fd, km->str, km->len + 1) == (ssize_t)(km->len + 1);
     if (ok)

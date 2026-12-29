@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.2 (2026-12-29)
+
+- **Configurações** em telas pequenas: o texto de uma opção comprida encurta
+  em vez de alargar a janela, que cabe entre o Dock e o Clip em 1024×768.
+  Com fonte grande, a página que não couber na largura rola.
+- **Programas X11 na sessão Wayland** recebem a letra tocada: o XWayland
+  recusava o mapa de teclas e escrevia números no lugar.
+
 ## 0.3.1 (2026-12-13)
 
 - **Editor do controle na tela**: a barra de ferramentas sobe ou desce
