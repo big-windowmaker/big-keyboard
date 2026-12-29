@@ -1,6 +1,6 @@
 # Changelog
 
-## Não lançada
+## 0.3.2 (2026-12-29)
 
 - **Configurações** em telas pequenas: o texto de uma opção comprida encurta
   em vez de alargar a janela, que cabe entre o Dock e o Clip em 1024×768.
